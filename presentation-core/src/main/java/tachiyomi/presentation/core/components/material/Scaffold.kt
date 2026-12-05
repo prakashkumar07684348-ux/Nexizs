@@ -16,7 +16,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -43,8 +47,35 @@ fun Scaffold(
     var fabHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
+    // Liquid glass background: navy base, purple glow (top right), pink glow (bottom left)
+    val themeBackground = MaterialTheme.colorScheme.background
+    val glassEnabled = containerColor == themeBackground && themeBackground.luminance() < 0.5f
+    val glassModifier = if (glassEnabled) {
+        Modifier.drawBehind {
+            drawRect(color = themeBackground)
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x664C2FB3), Color.Transparent),
+                    center = Offset(size.width * 0.85f, 0f),
+                    radius = size.width * 1.1f,
+                ),
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x44B03A7A), Color.Transparent),
+                    center = Offset(size.width * 0.15f, size.height),
+                    radius = size.width * 1.1f,
+                ),
+            )
+        }
+    } else {
+        Modifier
+    }
+
     androidx.compose.material3.Scaffold(
-        modifier = modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
+        modifier = modifier
+            .then(glassModifier)
+            .nestedScroll(topBarScrollBehavior.nestedScrollConnection),
         topBar = { topBar(topBarScrollBehavior) },
         bottomBar = bottomBar,
         snackbarHost = snackbarHost,
@@ -54,7 +85,7 @@ fun Scaffold(
             }
         },
         floatingActionButtonPosition = floatingActionButtonPosition,
-        containerColor = containerColor,
+        containerColor = if (glassEnabled) Color.Transparent else containerColor,
         contentColor = contentColor,
         contentWindowInsets = contentWindowInsets,
     ) { contentPadding ->
